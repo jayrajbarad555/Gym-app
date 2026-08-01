@@ -224,7 +224,7 @@ object MonthlyReportPdf {
         canvas.drawRect(MARGIN, y, PAGE_WIDTH - MARGIN, y + ROW_HEIGHT, fill)
         drawRowBorder(canvas, y, accentColor)
         drawText(canvas, "#", 43f, y + 17f, 8.5f, Color.BLACK, true)
-        drawText(canvas, "Name", 62f, y + 17f, 8.5f, Color.BLACK, true)
+        drawText(canvas, "Name (Batch)", 62f, y + 17f, 8.5f, Color.BLACK, true)
         drawText(canvas, "Phone", 176f, y + 17f, 8.5f, Color.BLACK, true)
         drawText(canvas, "Start Date", 254f, y + 17f, 8.5f, Color.BLACK, true)
         drawText(canvas, "End Date", 326f, y + 17f, 8.5f, Color.BLACK, true)
@@ -244,8 +244,9 @@ object MonthlyReportPdf {
             textSize = 8.3f
             color = Color.rgb(25, 32, 44)
         }
+        val nameWithBatch = "${member.fullName} [${member.batch}]"
         drawText(canvas, index.toString(), 43f, y + 17f, 8.3f, Color.DKGRAY)
-        drawText(canvas, member.fullName.ellipsize(textPaint, 104f), 62f, y + 17f, 8.3f, Color.BLACK)
+        drawText(canvas, nameWithBatch.ellipsize(textPaint, 104f), 62f, y + 17f, 8.3f, Color.BLACK)
         drawText(canvas, member.phoneNumber.ellipsize(textPaint, 70f), 176f, y + 17f, 8.3f, Color.BLACK)
         drawText(canvas, member.startDate().format(dateFormatter), 254f, y + 17f, 8.3f, Color.BLACK)
         drawText(canvas, member.endDate().format(dateFormatter), 326f, y + 17f, 8.3f, Color.BLACK)

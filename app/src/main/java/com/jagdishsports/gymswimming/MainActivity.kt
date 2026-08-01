@@ -485,6 +485,7 @@ private fun HomeScreen(
     var selectedCategory by remember { mutableStateOf(MemberCategories.GYM) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(HomeMemberFilter.ALL) }
+    var selectedBatchFilter by remember { mutableStateOf<String?>(null) }
     val categoryMembers = if (selectedCategory == MemberCategories.SWIMMING) {
         swimmingMembers
     } else {
@@ -497,7 +498,9 @@ private fun HomeScreen(
     } else {
         allMembers.filter { it.matchesHomeSearch(trimmedSearch) }
     }
-    val visibleMembers = searchedMembers.filter { it.matchesHomeFilter(selectedFilter) }
+    val visibleMembers = searchedMembers
+        .filter { it.matchesHomeFilter(selectedFilter) }
+        .filter { selectedBatchFilter == null || it.batch == selectedBatchFilter || it.batch == "Both" }
 
     Box(
         Modifier
@@ -571,6 +574,26 @@ private fun HomeScreen(
                         },
                         singleLine = true
                     )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilterChip(
+                            selected = selectedBatchFilter == null,
+                            onClick = { selectedBatchFilter = null },
+                            label = { Text("All Batches") }
+                        )
+                        FilterChip(
+                            selected = selectedBatchFilter == "Morning",
+                            onClick = { selectedBatchFilter = if (selectedBatchFilter == "Morning") null else "Morning" },
+                            label = { Text("\uD83C\uDF05 Morning") }
+                        )
+                        FilterChip(
+                            selected = selectedBatchFilter == "Evening",
+                            onClick = { selectedBatchFilter = if (selectedBatchFilter == "Evening") null else "Evening" },
+                            label = { Text("\uD83C\uDF07 Evening") }
+                        )
+                    }
                 }
             }
             item {
@@ -1375,7 +1398,7 @@ private fun MemberCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${member.category} | Ends ${formatDate(member.endDate())} | ${formatRupees(member.feesPaid)}",
+                        text = "${member.category} • ${member.batch} | Ends ${formatDate(member.endDate())} | ${formatRupees(member.feesPaid)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -1394,6 +1417,15 @@ private fun MemberCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (!member.remarks.isNullOrBlank()) {
+                        Text(
+                            text = "Note: ${member.remarks}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DeskMutedText,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -1602,6 +1634,8 @@ private fun MemberFormScreen(
     var startDate by remember(memberId) { mutableStateOf(LocalDate.now()) }
     var endDate by remember(memberId) { mutableStateOf(LocalDate.now().plusMonths(1)) }
     var feesPaid by remember(memberId) { mutableStateOf("") }
+    var batch by remember(memberId) { mutableStateOf("Morning") }
+    var remarks by remember(memberId) { mutableStateOf("") }
     var photoPath by remember(memberId) { mutableStateOf<String?>(null) }
     var formError by remember(memberId) { mutableStateOf<String?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -1642,6 +1676,8 @@ private fun MemberFormScreen(
             startDate = member.startDate()
             endDate = member.endDate()
             feesPaid = member.feesPaid.toString()
+            batch = member.batch
+            remarks = member.remarks.orEmpty()
             photoPath = member.photoPath
             formLoaded = true
         }
@@ -1678,6 +1714,8 @@ private fun MemberFormScreen(
                         category = category,
                         photoPath = photoPath,
                         archived = archived,
+                        batch = batch,
+                        remarks = remarks.trim().ifBlank { null },
                         createdAtEpochMillis = existingMember?.createdAtEpochMillis
                             ?: System.currentTimeMillis()
                     )
@@ -1774,6 +1812,35 @@ private fun MemberFormScreen(
             )
         }
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Batch Time",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = DeskText,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("Morning", "Evening", "Both").forEach { option ->
+                        val selected = batch == option
+                        val labelText = when (option) {
+                            "Morning" -> "\uD83C\uDF05 Morning"
+                            "Evening" -> "\uD83C\uDF07 Evening"
+                            else -> "\uD83C\uDF05+\uD83C\uDF07 Both"
+                        }
+                        FilterChip(
+                            selected = selected,
+                            onClick = { batch = option },
+                            label = { Text(labelText) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+        item {
             DatePickerField(
                 label = "Start Date",
                 date = startDate,
@@ -1805,6 +1872,18 @@ private fun MemberFormScreen(
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true
+            )
+        }
+        item {
+            OutlinedTextField(
+                value = remarks,
+                onValueChange = { remarks = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Remarks / Notes (Optional)", color = DeskText) },
+                placeholder = { Text("e.g. Medical notes, personal trainer...", color = DeskMutedText) },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = DeskText),
+                minLines = 2,
+                maxLines = 4
             )
         }
         formError?.let { error ->

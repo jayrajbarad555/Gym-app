@@ -41,6 +41,8 @@ const elements = {
   startDate: document.querySelector("#startDate"),
   endDate: document.querySelector("#endDate"),
   feesPaid: document.querySelector("#feesPaid"),
+  batch: document.querySelector("#batch"),
+  remarks: document.querySelector("#remarks"),
   formError: document.querySelector("#formError"),
   deleteMemberButton: document.querySelector("#deleteMemberButton"),
   cancelFormButton: document.querySelector("#cancelFormButton"),
@@ -717,6 +719,8 @@ function openMemberDialog(memberId = null) {
   elements.startDate.value = member?.startDate || todayIso();
   elements.endDate.value = member?.endDate || toIsoDate(addMonths(new Date(), 1));
   elements.feesPaid.value = member?.feesPaid || "";
+  if (elements.batch) elements.batch.value = member?.batch || "Morning";
+  if (elements.remarks) elements.remarks.value = member?.remarks || "";
   elements.cameraPhotoInput.value = "";
   elements.galleryPhotoInput.value = "";
   updateDialogPhotoPreview();
@@ -735,6 +739,8 @@ function saveMemberFromForm() {
   const startDate = elements.startDate.value;
   const endDate = elements.endDate.value;
   const feesPaid = Number(elements.feesPaid.value);
+  const batch = elements.batch ? elements.batch.value : "Morning";
+  const remarks = elements.remarks ? elements.remarks.value.trim() : null;
 
   if (!fullName || !phoneNumber || !startDate || !endDate || Number.isNaN(feesPaid)) {
     elements.formError.textContent = "Please fill all fields.";
@@ -755,6 +761,8 @@ function saveMemberFromForm() {
     startDate,
     endDate,
     feesPaid,
+    batch,
+    remarks: remarks || null,
     photoData: state.dialogPhotoData,
     category: state.category,
     createdAt: existingIndex >= 0 ? members[existingIndex].createdAt : Date.now()

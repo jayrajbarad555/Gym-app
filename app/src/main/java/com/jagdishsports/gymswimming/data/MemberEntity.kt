@@ -23,5 +23,7 @@ data class MemberEntity(
     val category: String,
     val photoPath: String? = null,
     val archived: Boolean = false,
+    val batch: String = "Morning",
+    val remarks: String? = null,
     val createdAtEpochMillis: Long = System.currentTimeMillis()
 )

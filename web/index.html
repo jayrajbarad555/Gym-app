@@ -83,8 +83,22 @@
         </div>
 
         <label>
+          Batch Time
+          <select id="batch" name="batch" required>
+            <option value="Morning">🌅 Morning</option>
+            <option value="Evening">🌇 Evening</option>
+            <option value="Both">🌅+🌇 Both</option>
+          </select>
+        </label>
+
+        <label>
           Fees Paid (₹)
           <input id="feesPaid" name="feesPaid" type="number" min="0" step="1" required />
+        </label>
+
+        <label>
+          Remarks / Notes (Optional)
+          <input id="remarks" name="remarks" type="text" placeholder="e.g. Medical notes, personal trainer..." />
         </label>
 
         <p id="formError" class="form-error" role="alert"></p>
