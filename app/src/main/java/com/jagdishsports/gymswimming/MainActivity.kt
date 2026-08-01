@@ -472,6 +472,7 @@ private fun AppLogo(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeScreen(
     onAddMember: (String) -> Unit,
@@ -486,6 +487,7 @@ private fun HomeScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(HomeMemberFilter.ALL) }
     var selectedBatchFilter by remember { mutableStateOf<String?>(null) }
+    val trimmedSearch = searchQuery.trim()
     val categoryMembers = remember(selectedCategory, gymMembers, swimmingMembers) {
         if (selectedCategory == MemberCategories.SWIMMING) {
             swimmingMembers
@@ -496,8 +498,7 @@ private fun HomeScreen(
     val allMembers = remember(gymMembers, swimmingMembers) {
         (gymMembers + swimmingMembers).sortedForHome()
     }
-    val visibleMembers = remember(categoryMembers, allMembers, searchQuery, selectedFilter, selectedBatchFilter) {
-        val trimmedSearch = searchQuery.trim()
+    val visibleMembers = remember(categoryMembers, allMembers, trimmedSearch, selectedFilter, selectedBatchFilter) {
         val searchedMembers = if (trimmedSearch.isBlank()) {
             categoryMembers
         } else {

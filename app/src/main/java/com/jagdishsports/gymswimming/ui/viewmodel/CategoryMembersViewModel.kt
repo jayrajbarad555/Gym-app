@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jagdishsports.gymswimming.data.MemberEntity
 import com.jagdishsports.gymswimming.data.MemberRepository
+import com.jagdishsports.gymswimming.data.endDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -33,7 +34,7 @@ abstract class CategoryMembersViewModel(
     fun renewMember(member: MemberEntity, additionalMonths: Long) {
         viewModelScope.launch {
             val today = java.time.LocalDate.now()
-            val currentEnd = com.jagdishsports.gymswimming.data.endDate(member)
+            val currentEnd = member.endDate()
             val baseDate = if (currentEnd.isBefore(today)) today else currentEnd
             val newEnd = baseDate.plusMonths(additionalMonths)
             val updatedMember = member.copy(
