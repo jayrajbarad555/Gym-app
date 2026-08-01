@@ -22,6 +22,9 @@ interface MemberDao {
     @Query("SELECT * FROM members WHERE id = :id LIMIT 1")
     fun observeById(id: Long): Flow<MemberEntity?>
 
+    @Query("SELECT * FROM members WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): MemberEntity?
+
     @Query("SELECT * FROM members WHERE archived = 0 AND endDateEpochDay BETWEEN :startEpochDay AND :endEpochDay ORDER BY endDateEpochDay ASC")
     suspend fun getExpiringBetween(startEpochDay: Long, endEpochDay: Long): List<MemberEntity>
 

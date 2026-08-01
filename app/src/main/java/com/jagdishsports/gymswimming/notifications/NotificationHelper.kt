@@ -64,7 +64,7 @@ object NotificationHelper {
             .build()
 
         NotificationManagerCompat.from(context).notify(
-            (member.id * 31 + member.endDateEpochDay).toInt().absoluteValue,
+            (member.id xor (member.id shl 16)).toInt().absoluteValue,
             notification
         )
     }

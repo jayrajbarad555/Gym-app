@@ -29,4 +29,19 @@ abstract class CategoryMembersViewModel(
             repository.deleteMember(member)
         }
     }
+
+    fun renewMember(member: MemberEntity, additionalMonths: Long) {
+        viewModelScope.launch {
+            val today = java.time.LocalDate.now()
+            val currentEnd = com.jagdishsports.gymswimming.data.endDate(member)
+            val baseDate = if (currentEnd.isBefore(today)) today else currentEnd
+            val newEnd = baseDate.plusMonths(additionalMonths)
+            val updatedMember = member.copy(
+                startDateEpochDay = if (currentEnd.isBefore(today)) today.toEpochDay() else member.startDateEpochDay,
+                endDateEpochDay = newEnd.toEpochDay(),
+                archived = false
+            )
+            repository.saveMember(updatedMember)
+        }
+    }
 }

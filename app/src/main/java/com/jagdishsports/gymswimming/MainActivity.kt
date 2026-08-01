@@ -1330,9 +1330,10 @@ private fun MembershipPlanCard(
 private fun MemberCard(
     member: MemberEntity,
     modifier: Modifier = Modifier,
-    statusWindowDays: Long = 5,
+    statusWindowDays: Long = com.jagdishsports.gymswimming.data.DEFAULT_EXPIRING_SOON_DAYS,
     onClick: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     var previewPhotoPath by remember(member.photoPath) { mutableStateOf<String?>(null) }
     val cardModifier = if (onClick != null) {
         modifier
@@ -1343,58 +1344,90 @@ private fun MemberCard(
     }
 
     ElevatedCard(modifier = cardModifier) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            MemberPhotoAvatar(
-                photoPath = member.photoPath,
-                name = member.fullName,
-                modifier = Modifier.size(52.dp),
-                onClick = member.photoPath?.let {
-                    { previewPhotoPath = it }
-                }
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = member.fullName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                MemberPhotoAvatar(
+                    photoPath = member.photoPath,
+                    name = member.fullName,
+                    modifier = Modifier.size(52.dp),
+                    onClick = member.photoPath?.let {
+                        { previewPhotoPath = it }
+                    }
                 )
-                Text(
-                    text = "${member.category} | Ends ${formatDate(member.endDate())} | ${formatRupees(member.feesPaid)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Phone,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
-                        text = member.phoneNumber,
+                        text = member.fullName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${member.category} | Ends ${formatDate(member.endDate())} | ${formatRupees(member.feesPaid)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Phone,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = member.phoneNumber,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                StatusBadge(member.status(expiringSoonDays = statusWindowDays))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = { launchPhoneCall(context, member.phoneNumber) },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Phone,
+                        contentDescription = "Call member",
+                        tint = DeskTeal
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+                IconButton(
+                    onClick = { launchWhatsAppMessage(context, member) },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = "Send WhatsApp reminder",
+                        tint = DeskTeal
+                    )
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            StatusBadge(member.status(expiringSoonDays = statusWindowDays))
         }
     }
 
@@ -2572,6 +2605,25 @@ private fun formatMonth(month: YearMonth): String = month.format(monthFormatter)
 
 private fun formatRupees(amount: Long): String = "\u20B9$amount"
 
+private fun launchPhoneCall(context: android.content.Context, phoneNumber: String) {
+    runCatching {
+        val intent = android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$phoneNumber"))
+        context.startActivity(intent)
+    }
+}
+
+private fun launchWhatsAppMessage(context: android.content.Context, member: MemberEntity) {
+    runCatching {
+        val formattedPhone = member.phoneNumber.filter { it.isDigit() }.let {
+            if (it.length == 10) "91$it" else it
+        }
+        val text = "Hello ${member.fullName}, your ${member.category} membership expires on ${formatDate(member.endDate())}. Kindly renew your membership. Thank you!"
+        val encodedText = android.net.Uri.encode(text)
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$formattedPhone?text=$encodedText"))
+        context.startActivity(intent)
+    }
+}
+
 private fun List<MemberEntity>.sortedForHome(): List<MemberEntity> {
     return sortedWith(
         compareBy<MemberEntity> { it.endDateEpochDay }
@@ -2589,9 +2641,9 @@ private fun MemberEntity.matchesHomeSearch(query: String): Boolean {
 private fun MemberEntity.matchesHomeFilter(filter: HomeMemberFilter): Boolean {
     return when (filter) {
         HomeMemberFilter.ALL -> true
-        HomeMemberFilter.ACTIVE -> status(expiringSoonDays = 5) == MemberStatus.ACTIVE
-        HomeMemberFilter.EXPIRED -> status(expiringSoonDays = 5) == MemberStatus.EXPIRED
-        HomeMemberFilter.EXPIRING_SOON -> status(expiringSoonDays = 5) == MemberStatus.EXPIRING_SOON
+        HomeMemberFilter.ACTIVE -> status(expiringSoonDays = com.jagdishsports.gymswimming.data.DEFAULT_EXPIRING_SOON_DAYS) == MemberStatus.ACTIVE
+        HomeMemberFilter.EXPIRED -> status(expiringSoonDays = com.jagdishsports.gymswimming.data.DEFAULT_EXPIRING_SOON_DAYS) == MemberStatus.EXPIRED
+        HomeMemberFilter.EXPIRING_SOON -> status(expiringSoonDays = com.jagdishsports.gymswimming.data.DEFAULT_EXPIRING_SOON_DAYS) == MemberStatus.EXPIRING_SOON
     }
 }
 

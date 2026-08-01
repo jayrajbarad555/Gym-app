@@ -252,7 +252,7 @@ object MonthlyReportPdf {
         drawText(canvas, "Rs. ${member.feesPaid}", 402f, y + 17f, 8.3f, Color.BLACK)
         drawText(
             canvas = canvas,
-            text = member.status(expiringSoonDays = 7).name.replace('_', ' '),
+            text = member.status(expiringSoonDays = com.jagdishsports.gymswimming.data.DEFAULT_EXPIRING_SOON_DAYS).name.replace('_', ' '),
             x = 462f,
             y = y + 17f,
             size = 8.3f,

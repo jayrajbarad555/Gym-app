@@ -3,6 +3,8 @@ package com.jagdishsports.gymswimming.data
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
+const val DEFAULT_EXPIRING_SOON_DAYS: Long = 5
+
 enum class MemberStatus {
     ACTIVE,
     EXPIRING_SOON,
@@ -15,7 +17,7 @@ fun MemberEntity.startDate(): LocalDate = LocalDate.ofEpochDay(startDateEpochDay
 
 fun MemberEntity.status(
     today: LocalDate = LocalDate.now(),
-    expiringSoonDays: Long = 5
+    expiringSoonDays: Long = DEFAULT_EXPIRING_SOON_DAYS
 ): MemberStatus {
     val daysUntilExpiry = ChronoUnit.DAYS.between(today, endDate())
     return when {

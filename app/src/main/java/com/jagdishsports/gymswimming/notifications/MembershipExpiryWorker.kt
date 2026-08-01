@@ -3,6 +3,7 @@ package com.jagdishsports.gymswimming.notifications
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.jagdishsports.gymswimming.data.DEFAULT_EXPIRING_SOON_DAYS
 import com.jagdishsports.gymswimming.data.MemberRepository
 import java.time.LocalDate
 
@@ -19,7 +20,7 @@ class MembershipExpiryWorker(
                 .getInstance(applicationContext)
                 .getMembersExpiringBetween(
                     startEpochDay = today.toEpochDay(),
-                    endEpochDay = today.plusDays(3).toEpochDay()
+                    endEpochDay = today.plusDays(DEFAULT_EXPIRING_SOON_DAYS).toEpochDay()
                 )
 
             members.forEach { member ->

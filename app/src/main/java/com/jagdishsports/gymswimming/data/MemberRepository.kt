@@ -25,11 +25,18 @@ class MemberRepository private constructor(
     }
 
     suspend fun deleteMember(member: MemberEntity) {
+        MemberPhotoStorage.deletePhoto(member.photoPath)
         memberDao.delete(member)
     }
 
     suspend fun deleteMemberById(id: Long) {
-        memberDao.deleteById(id)
+        val member = memberDao.getById(id)
+        if (member != null) {
+            MemberPhotoStorage.deletePhoto(member.photoPath)
+            memberDao.delete(member)
+        } else {
+            memberDao.deleteById(id)
+        }
     }
 
     suspend fun getMembersExpiringBetween(

@@ -8,7 +8,8 @@ import androidx.room.PrimaryKey
     tableName = "members",
     indices = [
         Index(value = ["category"]),
-        Index(value = ["endDateEpochDay"])
+        Index(value = ["endDateEpochDay"]),
+        Index(value = ["archived", "category", "endDateEpochDay"])
     ]
 )
 data class MemberEntity(
