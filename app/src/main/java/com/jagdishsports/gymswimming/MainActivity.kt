@@ -486,21 +486,27 @@ private fun HomeScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(HomeMemberFilter.ALL) }
     var selectedBatchFilter by remember { mutableStateOf<String?>(null) }
-    val categoryMembers = if (selectedCategory == MemberCategories.SWIMMING) {
-        swimmingMembers
-    } else {
-        gymMembers
-    }.sortedForHome()
-    val allMembers = (gymMembers + swimmingMembers).sortedForHome()
-    val trimmedSearch = searchQuery.trim()
-    val searchedMembers = if (trimmedSearch.isBlank()) {
-        categoryMembers
-    } else {
-        allMembers.filter { it.matchesHomeSearch(trimmedSearch) }
+    val categoryMembers = remember(selectedCategory, gymMembers, swimmingMembers) {
+        if (selectedCategory == MemberCategories.SWIMMING) {
+            swimmingMembers
+        } else {
+            gymMembers
+        }.sortedForHome()
     }
-    val visibleMembers = searchedMembers
-        .filter { it.matchesHomeFilter(selectedFilter) }
-        .filter { selectedBatchFilter == null || it.batch == selectedBatchFilter || it.batch == "Both" }
+    val allMembers = remember(gymMembers, swimmingMembers) {
+        (gymMembers + swimmingMembers).sortedForHome()
+    }
+    val visibleMembers = remember(categoryMembers, allMembers, searchQuery, selectedFilter, selectedBatchFilter) {
+        val trimmedSearch = searchQuery.trim()
+        val searchedMembers = if (trimmedSearch.isBlank()) {
+            categoryMembers
+        } else {
+            allMembers.filter { it.matchesHomeSearch(trimmedSearch) }
+        }
+        searchedMembers
+            .filter { it.matchesHomeFilter(selectedFilter) }
+            .filter { selectedBatchFilter == null || it.batch == selectedBatchFilter || it.batch == "Both" }
+    }
 
     Box(
         Modifier
@@ -1472,6 +1478,29 @@ private fun MemberCard(
     }
 }
 
+private object MemberPhotoCache {
+    private val maxMemory = (Runtime.getRuntime().maxMemory() / 1024).toInt()
+    private val cacheSize = (maxMemory / 8).coerceAtLeast(1024)
+
+    private val cache = object : android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(cacheSize) {
+        override fun sizeOf(key: String, value: androidx.compose.ui.graphics.ImageBitmap): Int {
+            return (value.width * value.height * 4) / 1024
+        }
+    }
+
+    fun get(path: String): androidx.compose.ui.graphics.ImageBitmap? = cache.get(path)
+
+    fun put(path: String, bitmap: androidx.compose.ui.graphics.ImageBitmap) {
+        cache.put(path, bitmap)
+    }
+
+    fun remove(path: String?) {
+        if (!path.isNullOrBlank()) {
+            cache.remove(path)
+        }
+    }
+}
+
 @Composable
 private fun MemberPhotoAvatar(
     photoPath: String?,
@@ -1479,11 +1508,27 @@ private fun MemberPhotoAvatar(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
-    val imageBitmap = remember(photoPath) {
-        photoPath?.let { path ->
-            BitmapFactory.decodeFile(path)?.asImageBitmap()
+    var imageBitmap by remember(photoPath) { mutableStateOf(photoPath?.let { MemberPhotoCache.get(it) }) }
+
+    LaunchedEffect(photoPath) {
+        if (photoPath != null && imageBitmap == null) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val file = java.io.File(photoPath)
+                    if (file.exists() && file.isFile) {
+                        val options = BitmapFactory.Options().apply {
+                            inSampleSize = 2
+                        }
+                        BitmapFactory.decodeFile(photoPath, options)?.asImageBitmap()
+                    } else null
+                }.getOrNull()
+            }?.let { decoded ->
+                MemberPhotoCache.put(photoPath, decoded)
+                imageBitmap = decoded
+            }
         }
     }
+
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     val avatarModifier = if (imageBitmap != null && onClick != null) {
         modifier
@@ -1502,7 +1547,7 @@ private fun MemberPhotoAvatar(
     ) {
         if (imageBitmap != null) {
             Image(
-                bitmap = imageBitmap,
+                bitmap = imageBitmap!!,
                 contentDescription = "Member photo",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
